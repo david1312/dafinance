@@ -7,8 +7,8 @@ export const BUDGET_CURRENCY: Currency = "JPY";
 export type Budget = {
   id: string;
   label: string;
-  /** Per calendar month, in BUDGET_CURRENCY. */
-  amount: number;
+  /** Per calendar month, in BUDGET_CURRENCY. Omit to just track spending. */
+  amount?: number;
   /**
    * Expense categories whose name contains any of these count toward the
    * budget; the first matching budget wins.
@@ -26,7 +26,6 @@ export const BUDGETS: Budget[] = [
   {
     id: "rent",
     label: "Rent",
-    amount: 133_000,
     keywords: ["rent", "housing", "sewa"],
   },
   {
@@ -38,7 +37,7 @@ export const BUDGETS: Budget[] = [
   {
     id: "transport",
     label: "Transport",
-    amount: 15_000,
+    amount: 20_000,
     keywords: ["transport", "travel", "commute", "train"],
   },
 ];

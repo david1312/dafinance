@@ -115,11 +115,13 @@ export function BudgetTracker({
   }, [accounts, categories, dailyRates, from, manualRates, to, transactions]);
 
   const { months, elapsed, daysLeft } = budgetPeriod(from, to, todayIso());
-  const totalBudget = BUDGETS.reduce(
-    (total, budget) => total + budget.amount * months,
+  // Spend-only budgets (no amount) stay out of the totals.
+  const limited = BUDGETS.filter((budget) => budget.amount !== undefined);
+  const totalBudget = limited.reduce(
+    (total, budget) => total + (budget.amount ?? 0) * months,
     0,
   );
-  const totalSpent = BUDGETS.reduce(
+  const totalSpent = limited.reduce(
     (total, budget) => total + byBudget[budget.id].spent,
     0,
   );
@@ -172,15 +174,23 @@ export function BudgetTracker({
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {BUDGETS.map((budget) => (
-          <BudgetCard
-            key={budget.id}
-            amount={budget.amount * months}
-            budget={budget}
-            pace={pace}
-            spend={byBudget[budget.id]}
-          />
-        ))}
+        {BUDGETS.map((budget) =>
+          budget.amount === undefined ? (
+            <SpendCard
+              key={budget.id}
+              label={budget.label}
+              spend={byBudget[budget.id]}
+            />
+          ) : (
+            <BudgetCard
+              key={budget.id}
+              amount={budget.amount * months}
+              budget={budget}
+              pace={pace}
+              spend={byBudget[budget.id]}
+            />
+          ),
+        )}
         {unbudgeted.parts.length > 0 ? (
           <article className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--paper)] p-5">
             <h3 className="font-medium text-[var(--ink)]">Not in a budget</h3>
@@ -267,6 +277,26 @@ function BudgetCard({
         {Math.round(share * 100)}%
       </p>
 
+      {spend.parts.length > 0 ? <SpendParts parts={spend.parts} /> : null}
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SpendCard
+// ---------------------------------------------------------------------------
+
+function SpendCard({ label, spend }: { label: string; spend: BudgetSpend }) {
+  return (
+    <article className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5">
+      <h3 className="font-medium text-[var(--ink)]">{label}</h3>
+      <p className="mt-2 text-2xl tabular-nums">
+        {budgetMoney(spend.spent)}{" "}
+        <span className="text-sm text-[var(--muted)]">spent</span>
+      </p>
+      <p className="mt-1 text-xs text-[var(--muted)]">
+        No limit set, not counted in the budget totals.
+      </p>
       {spend.parts.length > 0 ? <SpendParts parts={spend.parts} /> : null}
     </article>
   );
