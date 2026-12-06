@@ -81,14 +81,18 @@ export function TransactionBrowser({
             ? query.lte("amount", state.amount)
             : query.gte("amount", state.amount);
       }
-      if (state.cursorAt && state.cursorId) {
-        const operator = ascending ? "gt" : "lt";
+      if (state.cursorOn && state.cursorAt && state.cursorId) {
+        const op = ascending ? "gt" : "lt";
+        const on = state.cursorOn;
+        const at = state.cursorAt;
+        // Keyset pagination over (occurred_on, created_at, id).
         query = query.or(
-          `created_at.${operator}.${state.cursorAt},and(created_at.eq.${state.cursorAt},id.${operator}.${state.cursorId})`,
+          `occurred_on.${op}.${on},and(occurred_on.eq.${on},created_at.${op}.${at}),and(occurred_on.eq.${on},created_at.eq.${at},id.${op}.${state.cursorId})`,
         );
       }
 
       const { data: rows, error: queryError } = await query
+        .order("occurred_on", { ascending })
         .order("created_at", { ascending })
         .order("id", { ascending })
         .limit(PAGE_SIZE + 1);
@@ -178,6 +182,7 @@ export function TransactionBrowser({
     if (!edge) return;
 
     const query = buildFilterQuery(filters, {
+      cursorOn: edge.occurred_on,
       cursorAt: edge.created_at,
       cursorId: edge.id,
       direction,
@@ -186,7 +191,9 @@ export function TransactionBrowser({
     router.push(`/transactions?${query}`);
   }
 
-  const hasCursor = Boolean(filters.cursorAt && filters.cursorId);
+  const hasCursor = Boolean(
+    filters.cursorOn && filters.cursorAt && filters.cursorId,
+  );
   const canGoNext =
     filters.direction === "prev" ? true : (data?.hasMore ?? false);
   const canGoPrev = hasCursor
