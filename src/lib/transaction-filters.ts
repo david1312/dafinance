@@ -10,6 +10,7 @@ export type TransactionFilterState = {
   accountId: string;
   categoryId: string;
   showDeleted: boolean;
+  cursorOn: string;
   cursorAt: string;
   cursorId: string;
   direction: "next" | "prev";
@@ -33,6 +34,7 @@ export function parseFilters(
     accountId: read("accountId"),
     categoryId: read("categoryId"),
     showDeleted: read("deleted") === "1",
+    cursorOn: read("cursorOn"),
     cursorAt: read("cursorAt"),
     cursorId: read("cursorId"),
     direction: read("direction") === "prev" ? "prev" : "next",
@@ -50,7 +52,12 @@ export function buildFilterQuery(
     | "categoryId"
     | "showDeleted"
   >,
-  cursor?: { cursorAt: string; cursorId: string; direction: "next" | "prev" },
+  cursor?: {
+    cursorOn: string;
+    cursorAt: string;
+    cursorId: string;
+    direction: "next" | "prev";
+  },
 ) {
   const search = new URLSearchParams();
 
@@ -64,6 +71,7 @@ export function buildFilterQuery(
   if (filters.accountId) search.set("accountId", filters.accountId);
   if (filters.categoryId) search.set("categoryId", filters.categoryId);
   if (cursor) {
+    search.set("cursorOn", cursor.cursorOn);
     search.set("cursorAt", cursor.cursorAt);
     search.set("cursorId", cursor.cursorId);
     search.set("direction", cursor.direction);
